@@ -1,4 +1,4 @@
-"""Function-based pricing and simulation tools for the project notebooks."""
+"""Option pricing, Greeks, and discrete hedging for vanilla options."""
 
 from .pricing import (
     black_scholes_price,
@@ -8,6 +8,7 @@ from .pricing import (
     payoff,
 )
 from .simulation import simulate_gbm_paths
+from .implied_volatility import implied_volatility
 from .greeks import (
     black_scholes_greeks,
     discrete_delta_hedge,
@@ -24,6 +25,7 @@ from .greeks_numeric import (
 
 __all__ = [
     "black_scholes_price",
+    "implied_volatility",
     "build_binomial_tree",
     "crr_price",
     "monte_carlo_price",

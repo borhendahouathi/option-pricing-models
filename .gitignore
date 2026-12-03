@@ -2,6 +2,11 @@
 .virtual_documents/notebooks/
 __pycache__/
 *.pyc
+.pytest_cache/
+
+/build/
+/dist/
+*.egg-info/
 
 .venv/
 venv/
