@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Option Pricing Lab</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/charts.js" defer></script>
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">∂</span> Pricing Lab</a>
+      <a class="repo-link" href="https://github.com/borhendahouathi/option-pricing-models">Source on GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <main class="shell">
+    <header class="intro">
+      <h1>Option pricing lab</h1>
+      <p>See how volatility and strike affect option prices, then test a delta hedge on simulated stock paths.</p>
+      <a class="jump-link" href="#hedging">Go to the hedging experiment &darr;</a>
+    </header>
+    <div class="workspace">
+      <section class="panel parameters" aria-labelledby="parameters-heading">
+        <h2 id="parameters-heading">Option inputs</h2>
+        <form id="pricing-form">
+          <fieldset>
+            <legend>Option type</legend>
+            <div class="segmented">
+              <label><input type="radio" name="option_type" value="call" checked><span>Call</span></label>
+              <label><input type="radio" name="option_type" value="put"><span>Put</span></label>
+            </div>
+          </fieldset>
+          <label class="field">Spot price <input name="spot" type="number" value="100" min="0.01" max="1000000" step="any" required></label>
+          <label class="field">Strike price <input name="strike" type="number" value="100" min="0.01" max="1000000" step="any" required></label>
+          <label class="field">Time to maturity <span class="input-wrap"><input name="maturity" type="number" value="1" min="0.01" max="10" step="any" required aria-describedby="maturity-unit"><span id="maturity-unit">years</span></span></label>
+          <label class="field">Risk-free rate <span class="input-wrap"><input name="rate" type="number" value="5" min="-25" max="50" step="any" required aria-describedby="rate-unit"><span id="rate-unit">%</span></span></label>
+          <label class="field">Annualized volatility <span class="input-wrap"><input name="volatility" type="number" value="20" min="1" max="200" step="any" required aria-describedby="volatility-unit"><span id="volatility-unit">%</span></span></label>
+          <button type="submit">Calculate prices <span aria-hidden="true">→</span></button>
+          <p id="pricing-error" role="alert" hidden></p>
+        </form>
+      </section>
+      <div class="results" id="results" aria-busy="true">
+        <section aria-labelledby="prices-heading">
+          <div class="section-heading">
+            <h2 id="prices-heading">Model prices</h2>
+            <p id="contract" aria-live="polite">Calculating…</p>
+          </div>
+          <div class="prices">
+            <article class="card benchmark">
+              <h3>Black–Scholes</h3>
+              <output id="black-scholes">—</output>
+              <p>Closed-form benchmark</p>
+            </article>
+            <article class="card">
+              <h3>CRR binomial tree</h3>
+              <output id="crr">—</output>
+              <p id="crr-note">500 time steps</p>
+            </article>
+            <article class="card">
+              <h3>Monte Carlo</h3>
+              <output id="monte-carlo">—</output>
+              <p>100,000 paths</p>
+            </article>
+          </div>
+          <p class="interval">Monte Carlo 95% confidence interval <strong id="confidence">—</strong></p>
+        </section>
+        <section class="panel exploration" aria-labelledby="exploration-title">
+          <div class="section-heading">
+            <h2 id="exploration-title">What moves the price?</h2>
+            <fieldset id="curve-mode">
+              <legend class="sr-only">Chart variable</legend>
+              <div class="segmented">
+                <label><input type="radio" name="curve" value="volatility" checked><span>Volatility</span></label>
+                <label><input type="radio" name="curve" value="strike"><span>Strike</span></label>
+              </div>
+            </fieldset>
+          </div>
+          <p class="chart-note" id="curve-note"></p>
+          <canvas class="chart" id="price-chart" role="img" aria-label="Black–Scholes price sensitivity chart"></canvas>
+          <div class="chart-legend" id="price-legend"></div>
+          <label class="chart-control">Explore the curve <input id="curve-position" type="range" min="0" max="60" value="20"></label>
+          <p class="chart-reading" id="curve-reading" aria-live="polite"></p>
+        </section>
+        <section class="panel sensitivities" aria-labelledby="greeks-heading">
+          <div class="section-heading">
+            <h2 id="greeks-heading">Black–Scholes Greeks</h2>
+          </div>
+          <dl class="greeks">
+            <div><dt>Delta</dt><dd id="delta">—</dd><dd class="unit">Per unit of spot</dd></div>
+            <div><dt>Gamma</dt><dd id="gamma">—</dd><dd class="unit">Delta change per unit of spot</dd></div>
+            <div><dt>Theta</dt><dd id="theta">—</dd><dd class="unit">Per calendar year</dd></div>
+            <div><dt>Vega</dt><dd id="vega">—</dd><dd class="unit">Per 1 pp volatility</dd></div>
+            <div><dt>Rho</dt><dd id="rho">—</dd><dd class="unit">Per 1 pp rate</dd></div>
+          </dl>
+        </section>
+        <p class="assumptions">All models assume a dividend-free underlying and constant rates and volatility.</p>
+      </div>
+    </div>
+    <section class="hedging panel" id="hedging" aria-labelledby="hedging-title">
+      <header class="hedging-heading">
+        <h2 id="hedging-title">How well does delta hedging work?</h2>
+        <p>Sell one European option and compare what you keep at expiry with no hedge, fewer hedge adjustments, and 252 hedge intervals. All three strategies face the same 2,000 simulated stock paths.</p>
+      </header>
+      <form class="hedge-controls" id="hedge-form">
+        <label class="field hedge-input">Pricing volatility (%)
+          <input name="volatility" type="number" value="20" min="1" max="200" step="any" required aria-describedby="pricing-volatility-help">
+          <small id="pricing-volatility-help">Sets the premium you receive at sale.</small>
+        </label>
+        <label class="field hedge-input">Simulated realized volatility (%)
+          <input name="realized" type="number" value="30" min="1" max="200" step="any" required aria-describedby="realized-volatility-help">
+          <small id="realized-volatility-help">Sets the true volatility of the simulated stock.</small>
+        </label>
+        <label class="field hedge-input">Hedge volatility (%)
+          <input name="assumed" type="number" value="20" min="1" max="200" step="any" required aria-describedby="hedge-volatility-help">
+          <small id="hedge-volatility-help">Your estimate for calculating Black–Scholes delta.</small>
+        </label>
+        <label class="field">Fewer hedge intervals
+          <select name="steps"><option>4</option><option selected>12</option><option>21</option><option>63</option><option>126</option></select>
+        </label>
+        <button type="submit">Run experiment <span aria-hidden="true">&rarr;</span></button>
+      </form>
+      <p class="chart-note hedge-note">Set all three volatilities equal to isolate the error from discrete rebalancing. Then change only hedge volatility to see how a wrong estimate affects the hedge on the same stock paths. The simulated volatility is constant throughout each path.</p>
+      <p class="chart-note" id="hedge-error" role="alert" hidden></p>
+      <div id="hedge-results" aria-busy="true">
+        <p class="experiment-context" id="hedge-context" aria-live="polite">Running the experiment…</p>
+        <p class="chart-note hedge-benchmark" id="hedge-benchmark" aria-live="polite" hidden></p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Strategy</th><th scope="col">Sample mean P&amp;L</th><th scope="col">P&amp;L standard deviation</th><th scope="col">Example path P&amp;L</th></tr></thead>
+            <tbody id="hedge-statistics"></tbody>
+          </table>
+        </div>
+        <div class="hedge-charts">
+          <figure>
+            <figcaption>Terminal P&amp;L distribution</figcaption>
+            <p class="chart-note">Each outline shows the share of paths in each P&amp;L bin. Zero marks break-even.</p>
+            <canvas class="chart" id="pnl-chart" role="img" aria-label="Distribution of terminal profit and loss for the three strategies"></canvas>
+            <div class="chart-legend" id="hedge-legend"></div>
+          </figure>
+          <figure>
+            <figcaption>One simulated stock path</figcaption>
+            <p class="chart-note">The table reports each strategy’s P&amp;L on this path. The dashed line marks the strike.</p>
+            <canvas class="chart" id="path-chart" role="img" aria-label="Example stock price path with the strike marked"></canvas>
+          </figure>
+        </div>
+        <p class="assumptions">Cash accrues at the risk-free rate and trading is frictionless.</p>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

@@ -2,6 +2,19 @@
 
 `pricing-hedging` is a Python library for pricing vanilla options, calculating Greeks, and simulating discrete delta hedges. It uses NumPy and SciPy and requires Python 3.10 or later.
 
+## Interactive demo
+
+From the repository root, install the library and start the local demo.
+
+```sh
+python -m pip install .
+python -m demo.app
+```
+
+Open [the pricing lab](http://127.0.0.1:8000) to compare prices and Greeks for a European call or put. Use the price chart to vary volatility or strike while holding the other inputs fixed.
+
+The hedging form has three independent volatility inputs. Pricing volatility sets the sale premium, simulated realized volatility sets the constant volatility of the stock paths, and hedge volatility is the estimate used for delta trades. The hedging experiment compares a short option with no hedge and two delta-hedging schedules on 2,000 shared simulated paths.
+
 ## Installation
 
 Install version `v0.1.0` from GitHub with Git and pip:
