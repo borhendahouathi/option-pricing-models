@@ -7,7 +7,7 @@ from .pricing import (
     monte_carlo_price,
     payoff,
 )
-from .simulation import simulate_gbm_paths
+from .simulation import simulate_gbm_paths, simulate_heston_paths
 from .implied_volatility import implied_volatility
 from .greeks import (
     black_scholes_greeks,
@@ -31,6 +31,7 @@ __all__ = [
     "monte_carlo_price",
     "payoff",
     "simulate_gbm_paths",
+    "simulate_heston_paths",
     "black_scholes_greeks",
     "discrete_delta_hedge",
     "simulate_delta_hedge",

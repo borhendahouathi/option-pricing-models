@@ -83,6 +83,25 @@ Each solver returns a surface whose rows correspond to remaining maturities and 
 
 `simulate_gbm_paths` generates paths for a given drift and volatility. Use `discrete_delta_hedge` on supplied paths or `simulate_delta_hedge` to simulate risk-neutral GBM paths and hedge them in one call. The simulation accepts separate realized and hedge volatilities so you can study volatility misspecification. The hedging error is the terminal value of the stock-and-cash portfolio minus the option payoff. The hedge assumes frictionless trading.
 
+## Heston path simulation
+
+Use `simulate_heston_paths` when you want volatility to change along each simulated stock path. For example, `v0 = 0.20**2` starts the stock at 20% annualized volatility; `theta` is the long-run variance rather than the long-run volatility.
+
+```python
+import numpy as np
+
+from pricing_hedging import simulate_heston_paths
+
+times, stock, variance = simulate_heston_paths(
+    S0=100, drift=0.03, v0=0.20**2, kappa=2.0, theta=0.20**2,
+    xi=0.30, rho=-0.70, tau=1.0, N=252, n_paths=1_000, seed=42,
+)
+print(times.shape, stock.shape, variance.shape)  # (253,) (1000, 253) (1000, 253)
+print(f"Path 1: final stock {stock[0, -1]:.2f}, volatility {np.sqrt(variance[0, -1]):.2%}")
+```
+
+Rows are independent simulated paths and columns are time points, including time zero. `xi` controls the size of variance shocks and `rho` controls their correlation with stock shocks. Use `drift = r - q` for risk-neutral scenarios with constant rate `r` and dividend yield `q`. This is a grid approximation (log-Euler for stock, full-truncation Euler for variance), not an exact sampler. It does not price, calibrate, or hedge options under Heston.
+
 ## Development
 
 ```sh
