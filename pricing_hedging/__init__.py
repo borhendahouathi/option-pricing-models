@@ -8,6 +8,7 @@ from .pricing import (
     payoff,
 )
 from .simulation import simulate_gbm_paths, simulate_heston_paths
+from .heston import heston_price
 from .implied_volatility import implied_volatility
 from .greeks import (
     black_scholes_greeks,
@@ -25,6 +26,7 @@ from .greeks_numeric import (
 
 __all__ = [
     "black_scholes_price",
+    "heston_price",
     "implied_volatility",
     "build_binomial_tree",
     "crr_price",

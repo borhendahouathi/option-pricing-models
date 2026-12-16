@@ -60,6 +60,7 @@ print(f"Implied vol:   {iv:.2%}")
 | Black–Scholes | Yes | — | Closed-form price |
 | Cox–Ross–Rubinstein (CRR) | Yes | Yes | Price and optional stock and option trees |
 | Monte Carlo under GBM | Yes | — | Price estimate, standard error, and approximate 95% confidence interval |
+| Heston (Fourier integration) | Yes | — | Vanilla calls and puts with stochastic variance |
 | Finite differences | Yes | — | Price surface from explicit Euler, implicit Euler, or Crank–Nicolson |
 
 Use `exercise="american"` with `crr_price` for early exercise. The package also provides analytical Black–Scholes Greeks, numerical Greeks from the PDE solvers, and Black–Scholes implied volatility from a European option premium. Theta is measured per year of calendar time. Vega and rho are per unit change in volatility and rate, respectively. Divide by 100 for a one-percentage-point change.
@@ -100,7 +101,33 @@ print(times.shape, stock.shape, variance.shape)  # (253,) (1000, 253) (1000, 253
 print(f"Path 1: final stock {stock[0, -1]:.2f}, volatility {np.sqrt(variance[0, -1]):.2%}")
 ```
 
-Rows are independent simulated paths and columns are time points, including time zero. `xi` controls the size of variance shocks and `rho` controls their correlation with stock shocks. Use `drift = r - q` for risk-neutral scenarios with constant rate `r` and dividend yield `q`. This is a grid approximation (log-Euler for stock, full-truncation Euler for variance), not an exact sampler. It does not price, calibrate, or hedge options under Heston.
+Rows are independent simulated paths and columns are time points, including time zero. `xi` controls the size of variance shocks and `rho` controls their correlation with stock shocks. Use `drift = r - q` for risk-neutral scenarios with constant rate `r` and dividend yield `q`. This is a grid approximation (log-Euler for stock, full-truncation Euler for variance), not an exact sampler. For European prices, use the separate pricer below.
+
+## European Heston pricing
+
+`heston_price` prices vanilla European calls and puts with constant rates and
+continuous dividend yield `q` (default 0). Supply **risk-neutral** variance
+parameters. This prices the discounted terminal payoff from the
+[Heston characteristic function](https://doi.org/10.1093/rfs/6.2.327) using
+one Fourier integral with a Black–Scholes control variate. It does not sample
+paths, so there is no Monte Carlo noise or time-step bias. Numerical
+integration still has an error tolerance; extreme inputs are not a validated
+regime. If quadrature fails to converge, the function raises an error.
+
+```python
+from pricing_hedging import heston_price
+
+call = heston_price(
+    v0=0.04, kappa=2.0, theta=0.04, xi=0.30, rho=-0.70,
+    r=0.03, tau=1.0, K=100.0, S0=100.0, option_type="call",
+)
+print(f"{call:.4f}")  # 9.2425
+```
+
+With `xi=0`, the total variance is the integral of the deterministic variance
+path. If `v0 == theta` as well, the pricer reduces to Black–Scholes with
+constant volatility `sqrt(v0)`. Calibration and Heston Greeks are not
+included.
 
 ## Development
 
