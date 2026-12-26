@@ -2,7 +2,7 @@ const chartColors = ["#24604a", "#9d541c", "#5165a0"];
 const axisNumber = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 2 });
 const chartInsets = { left: 48, right: 18, top: 16, bottom: 40 };
 
-function drawChart(canvas, { x, series, xLabel, yUnit = "", xUnit = "", guides = [], dots = [], floor }) {
+function drawChart(canvas, { x, series, xLabel, yLabel, yUnit = "", xUnit = "", guides = [], dots = [], floor }) {
   const width = Math.max(canvas.clientWidth, 1);
   const height = Math.max(canvas.clientHeight, 1);
   const density = window.devicePixelRatio || 1;
@@ -11,7 +11,8 @@ function drawChart(canvas, { x, series, xLabel, yUnit = "", xUnit = "", guides =
   const context = canvas.getContext("2d");
   context.scale(density, density);
 
-  const { left, right, top, bottom } = chartInsets;
+  const { right, top, bottom } = chartInsets;
+  const left = chartInsets.left + (yLabel ? 18 : 0);
   const plotWidth = width - left - right;
   const plotHeight = height - top - bottom;
   if (plotWidth < 1 || plotHeight < 1) return;
@@ -19,8 +20,13 @@ function drawChart(canvas, { x, series, xLabel, yUnit = "", xUnit = "", guides =
   const minX = x[0];
   const maxX = x.at(-1);
   const values = series.flatMap(line => line.values).concat(guides.filter(guide => guide.axis === "y").map(guide => guide.value));
-  const minY = floor ?? Math.min(...values);
-  const maxY = Math.max(minY + 1e-8, ...values);
+  let minY = floor ?? Math.min(...values);
+  let maxY = Math.max(...values);
+  if (maxY <= minY + 1e-10) {
+    const pad = Math.max(0.1, Math.abs(minY) * 0.05);
+    if (floor === undefined) minY -= pad;
+    maxY += pad;
+  }
   const mapX = value => left + (value - minX) / (maxX - minX) * plotWidth;
   const mapY = value => top + (maxY - value) / (maxY - minY) * plotHeight;
   const baseline = top + plotHeight;
@@ -45,6 +51,13 @@ function drawChart(canvas, { x, series, xLabel, yUnit = "", xUnit = "", guides =
     context.fillText(axisNumber.format(xValue) + xUnit, mapX(xValue), baseline + 15);
   }
   context.fillText(xLabel, left + plotWidth / 2, height - 5);
+  if (yLabel) {
+    context.save();
+    context.translate(12, top + plotHeight / 2);
+    context.rotate(-Math.PI / 2);
+    context.fillText(yLabel, 0, 0);
+    context.restore();
+  }
 
   for (const guide of guides) {
     context.beginPath();
@@ -63,7 +76,7 @@ function drawChart(canvas, { x, series, xLabel, yUnit = "", xUnit = "", guides =
 
   series.forEach((line, index) => {
     context.beginPath();
-    context.strokeStyle = chartColors[index];
+    context.strokeStyle = line.color ?? chartColors[index];
     context.lineWidth = 2;
     line.values.forEach((value, position) => {
       if (position === 0) context.moveTo(mapX(x[position]), mapY(value));

@@ -102,6 +102,41 @@ th:first-child { text-align: left; }
 .hedge-charts figure { min-width: 0; margin: 0; border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
 figcaption { font-size: .93rem; font-weight: 650; margin-bottom: 4px; }
 #hedge-error { color: #922f26; margin-top: 8px; }
+#hedging .field, #hedging select { min-width: 0; }
+#hedging .hedge-controls { align-items: end; }
+#hedging select { text-overflow: ellipsis; }
+#hedging select:focus-visible { outline: 2px solid #47703a; outline-offset: 2px; }
+#hedging h3 { font-size: 1.05rem; letter-spacing: -.015em; }
+#hedging .table-wrap { margin-block: 10px; }
+#hedging thead th { background: #f3f6ef; }
+#hedging th, #hedging td { white-space: nowrap; padding: 10px 12px; }
+#hedging th:first-child { position: sticky; left: 0; }
+#hedging tbody th { background: #fff; }
+#hedging tbody tr:hover > *, #hedging tbody tr[aria-current] > * { background: #edf5e6; }
+.hedge-summary { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 24px; margin: 22px 0 8px; }
+.hedge-summary > :first-child { margin-right: auto; }
+.hedge-section { margin-top: 26px; padding-top: 22px; border-top: 1px solid var(--line); }
+.hedge-section .hedge-summary { margin-top: 0; }
+#hedging .hedge-charts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+#hedging figcaption { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+#hedging figcaption output { color: #295844; font-variant-numeric: tabular-nums; }
+.path-picker { display: flex; gap: 6px; align-items: center; }
+.path-picker button { margin: 0; min-height: 38px; }
+.path-picker button:disabled { opacity: .4; cursor: default; }
+.path-picker input { max-width: 100px; }
+.path-picker span { color: var(--muted); font-weight: 400; }
+.hedge-breakdown { background: var(--dark); color: white; margin: 16px 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(126px, 1fr)); gap: 14px; padding: 18px; border-radius: 12px; }
+.hedge-breakdown dt { color: #d2e3da; font-size: .79rem; }
+.hedge-breakdown dd { margin: 4px 0 0; font-size: 1.05rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.hedge-breakdown div:last-child dd { font-weight: 650; color: var(--accent); }
+#hedging .chart-control { margin: 15px 0 0; }
+#hedging .chart-control output { font-variant-numeric: tabular-nums; }
+#hedging .ledger { max-height: 360px; overflow: auto; }
+#hedging .ledger thead th { position: sticky; top: 0; z-index: 1; }
+#hedging .ledger thead th:first-child { z-index: 2; }
+#hedging .ledger table { font-size: .8rem; }
+#hedging .ledger th, #hedging .ledger td { padding: 8px 10px; }
+#hedging .ledger tbody tr { cursor: pointer; }
 
 @media (max-width: 940px) {
   .shell { width: min(1120px, calc(100% - 40px)); }
@@ -117,7 +152,11 @@ figcaption { font-size: .93rem; font-weight: 650; margin-bottom: 4px; }
   fieldset, button, #pricing-error { grid-column: 1 / -1; }
   .intro { padding: 34px 0 23px; }
   .hedge-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .hedge-charts { grid-template-columns: 1fr; }
+  #hedging .hedge-charts { grid-template-columns: 1fr; }
+  #hedging .hedge-summary { display: grid; gap: 12px; }
+  #hedging .hedge-summary > * { min-width: 0; }
+  #hedging .hedge-controls .model-choice { grid-column: 1 / -1; }
+  #hedging .hedge-breakdown { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 410px) {

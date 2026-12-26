@@ -7,6 +7,7 @@
   <title>Option Pricing Lab</title>
   <link rel="stylesheet" href="/styles.css">
   <script src="/charts.js" defer></script>
+  <script src="/hedging.js" defer></script>
   <script src="/app.js" defer></script>
 </head>
 <body>
@@ -96,57 +97,126 @@
             <div><dt>Rho</dt><dd id="rho">—</dd><dd class="unit">Per 1 pp rate</dd></div>
           </dl>
         </section>
-        <p class="assumptions">All models assume a dividend-free underlying and constant rates and volatility.</p>
+        <p class="assumptions">The models above assume a dividend-free underlying and constant rates and volatility.</p>
       </div>
     </div>
+    <section class="hedging panel" aria-labelledby="heston-title">
+      <header class="hedging-heading">
+        <h2 id="heston-title">Heston pricing</h2>
+        <p>Use the last priced contract with stochastic variance. An initial variance of 0.04 gives 20% initial volatility.</p>
+      </header>
+      <form class="hedge-controls" id="heston-form">
+        <label class="field">Initial variance<input name="v0" value="0.04" type="number" step="any" min="0" max="4" required></label>
+        <label class="field">Long-run variance<input name="theta" value="0.04" type="number" step="any" min="0" max="4" required></label>
+        <label class="field">Mean reversion<input name="kappa" value="2" type="number" step="any" min="0" max="50" required></label>
+        <label class="field">Volatility of variance<input name="xi" value="0.3" type="number" step="any" min="0" max="5" required></label>
+        <label class="field">Correlation<input name="rho" value="-0.7" type="number" step="any" min="-1" max="1" required></label>
+        <button type="submit">Calculate Heston price</button>
+      </form>
+      <p role="alert" id="heston-error" hidden></p>
+      <dl class="greeks" aria-live="polite">
+        <div><dt>Price</dt><dd id="heston-price">—</dd></div>
+        <div><dt>Delta</dt><dd id="heston-delta">—</dd></div>
+        <div><dt>Gamma</dt><dd id="heston-gamma">—</dd></div>
+        <div><dt>Variance sensitivity</dt><dd id="heston-variance_sensitivity">—</dd><dd class="unit">Per unit of variance</dd></div>
+        <div><dt>Minimum-variance hedge</dt><dd id="heston-hedge">—</dd><dd class="unit">Shares per option</dd></div>
+      </dl>
+    </section>
     <section class="hedging panel" id="hedging" aria-labelledby="hedging-title">
       <header class="hedging-heading">
         <h2 id="hedging-title">How well does delta hedging work?</h2>
-        <p>Sell one European option and compare what you keep at expiry with no hedge, fewer hedge adjustments, and 252 hedge intervals. All three strategies face the same 2,000 simulated stock paths.</p>
+        <p>Sell one option and compare three strategies on the same simulated paths. Then follow one hedge from the opening trade through settlement.</p>
       </header>
       <form class="hedge-controls" id="hedge-form">
-        <label class="field hedge-input">Pricing volatility (%)
-          <input name="volatility" type="number" value="20" min="1" max="200" step="any" required aria-describedby="pricing-volatility-help">
-          <small id="pricing-volatility-help">Sets the premium you receive at sale.</small>
+        <label class="field model-choice">Market and hedge model
+          <select name="model">
+            <option value="matched">Black&ndash;Scholes &middot; matched</option>
+            <option value="mismatch">Black&ndash;Scholes &middot; mismatched</option>
+            <option value="heston">Heston &middot; known variance</option>
+            <option value="compare">Heston &middot; compare hedges</option>
+          </select>
         </label>
-        <label class="field hedge-input">Simulated realized volatility (%)
-          <input name="realized" type="number" value="30" min="1" max="200" step="any" required aria-describedby="realized-volatility-help">
-          <small id="realized-volatility-help">Sets the true volatility of the simulated stock.</small>
+        <label class="field"><span id="volatility-label">Volatility (%)</span>
+          <input name="volatility" type="number" value="20" min="1" max="200" step="any" required>
         </label>
-        <label class="field hedge-input">Hedge volatility (%)
-          <input name="assumed" type="number" value="20" min="1" max="200" step="any" required aria-describedby="hedge-volatility-help">
-          <small id="hedge-volatility-help">Your estimate for calculating Black–Scholes delta.</small>
+        <label class="field" hidden>Simulated volatility (%)
+          <input name="realized" type="number" value="30" min="1" max="200" step="any" required disabled>
         </label>
-        <label class="field">Fewer hedge intervals
-          <select name="steps"><option>4</option><option selected>12</option><option>21</option><option>63</option><option>126</option></select>
+        <label class="field" hidden>Hedge volatility (%)
+          <input name="assumed" type="number" value="20" min="1" max="200" step="any" required disabled>
+        </label>
+        <label class="field"><span id="steps-label">Coarse hedge intervals</span>
+          <select name="steps"><option>4</option><option selected>12</option><option>21</option><option>63</option><option>126</option><option hidden disabled>252</option></select>
         </label>
         <button type="submit">Run experiment <span aria-hidden="true">&rarr;</span></button>
       </form>
-      <p class="chart-note hedge-note">Set all three volatilities equal to isolate the error from discrete rebalancing. Then change only hedge volatility to see how a wrong estimate affects the hedge on the same stock paths. The simulated volatility is constant throughout each path.</p>
-      <p class="chart-note" id="hedge-error" role="alert" hidden></p>
-      <div id="hedge-results" aria-busy="true">
-        <p class="experiment-context" id="hedge-context" aria-live="polite">Running the experiment…</p>
-        <p class="chart-note hedge-benchmark" id="hedge-benchmark" aria-live="polite" hidden></p>
-        <div class="table-wrap">
+      <p class="chart-note hedge-note" id="model-help"></p>
+      <p class="experiment-context" id="hedge-context" role="status"></p>
+      <p id="hedge-error" class="chart-note" role="alert" hidden></p>
+      <div id="hedge-results" hidden>
+        <div id="sample-results">
+        <h3 id="sample-heading"></h3>
+        <p class="chart-note" id="hedge-benchmark"></p>
+        <div class="table-wrap" tabindex="0" role="region" aria-labelledby="sample-heading">
           <table>
-            <thead><tr><th scope="col">Strategy</th><th scope="col">Sample mean P&amp;L</th><th scope="col">P&amp;L standard deviation</th><th scope="col">Example path P&amp;L</th></tr></thead>
+            <thead><tr><th scope="col">Strategy</th><th scope="col">Mean P&amp;L</th><th scope="col">Std. deviation</th><th scope="col">RMSE</th><th scope="col">Loss rate</th><th scope="col" id="path-column"></th></tr></thead>
             <tbody id="hedge-statistics"></tbody>
           </table>
         </div>
-        <div class="hedge-charts">
-          <figure>
-            <figcaption>Terminal P&amp;L distribution</figcaption>
-            <p class="chart-note">Each outline shows the share of paths in each P&amp;L bin. Zero marks break-even.</p>
-            <canvas class="chart" id="pnl-chart" role="img" aria-label="Distribution of terminal profit and loss for the three strategies"></canvas>
-            <div class="chart-legend" id="hedge-legend"></div>
-          </figure>
-          <figure>
-            <figcaption>One simulated stock path</figcaption>
-            <p class="chart-note">The table reports each strategy’s P&amp;L on this path. The dashed line marks the strike.</p>
-            <canvas class="chart" id="path-chart" role="img" aria-label="Example stock price path with the strike marked"></canvas>
-          </figure>
+        <p class="chart-note">RMSE measures the root mean square distance of terminal P&amp;L from zero. The loss rate counts paths with negative P&amp;L.</p>
+        <div class="hedge-summary">
+          <h3>Terminal P&amp;L distribution</h3>
+          <label class="field">Chart range<select id="histogram-mode">
+            <option value="all">All strategies</option><option value="single">Selected strategy only</option>
+          </select></label>
         </div>
-        <p class="assumptions">Cash accrues at the risk-free rate and trading is frictionless.</p>
+        <canvas class="chart" id="pnl-chart" role="img" aria-label="Percentage of paths by terminal profit or loss"></canvas>
+        <div class="chart-legend" id="hedge-legend"></div>
+        <p class="chart-note">Each outline shows the percentage of paths in each bin. The dashed line marks break-even.</p>
+        </div>
+        <section class="hedge-section" aria-labelledby="path-heading">
+          <div class="hedge-summary">
+            <h3 id="path-heading">Follow one path</h3>
+            <div class="field">
+              <label for="path-index">Path number</label>
+              <div class="path-picker">
+                <button type="button" id="path-prev" aria-label="Previous path">&larr;</button>
+                <input id="path-index" type="number" value="1" min="1" step="1" required>
+                <span id="path-count"></span>
+                <button type="button" id="path-next" aria-label="Next path">&rarr;</button>
+              </div>
+            </div>
+            <label class="field">Strategy<select id="hedge-strategy"></select></label>
+          </div>
+          <p class="chart-note" id="path-status" role="status"></p>
+          <div id="path-details">
+            <section id="comparison" hidden>
+              <h3>Hedge P&amp;L on this path</h3>
+              <p class="chart-note" id="comparison-note"></p>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Hedge</th><th>Initial shares</th><th>Trading gain</th><th>Terminal P&amp;L</th><th>Difference vs Black–Scholes</th></tr></thead>
+                  <tbody id="comparison-rows"></tbody>
+                </table>
+              </div>
+              <canvas class="chart" id="comparison-chart" role="img" aria-label="Cumulative profit or loss for all three hedges"></canvas>
+              <div class="chart-legend" id="comparison-legend"></div>
+              <p class="chart-note">Choose a strategy above to inspect its breakdown and trades. The observation slider marks the same date on all three lines.</p>
+            </section>
+            <dl class="hedge-breakdown" id="pnl-breakdown"></dl>
+            <p class="chart-note">Terminal P&amp;L equals the premium grown at the risk-free rate plus financed trading gains minus the option payoff. Trading is frictionless.</p>
+            <label class="chart-control">Observation <input id="ledger-position" type="range" min="0" value="0"><output id="ledger-date"></output></label>
+            <div class="hedge-charts" id="path-charts"></div>
+            <div class="hedge-summary"><h3 id="ledger-heading">Trade ledger</h3></div>
+            <p class="chart-note">Positive trades buy shares. Portfolio value equals cash plus stock value. At expiry the stock is liquidated and the option payoff is deducted from the portfolio to give final P&amp;L. Select a row to inspect that date.</p>
+            <div class="table-wrap ledger" tabindex="0" role="region" aria-labelledby="ledger-heading">
+              <table>
+                <thead><tr><th scope="col">Years</th><th scope="col">Spot</th><th scope="col">Option</th><th scope="col">Hedge ratio</th><th scope="col">Trade</th><th scope="col">Shares</th><th scope="col">Cash</th><th scope="col">Portfolio</th><th scope="col">P&amp;L</th></tr></thead>
+                <tbody id="trade-ledger"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
       </div>
     </section>
   </main>

@@ -1,12 +1,14 @@
-"""Black--Scholes Greeks and discrete self-financing delta hedges."""
+"""Black--Scholes and Heston Greeks and discrete self-financing delta hedges."""
 
 from __future__ import annotations
 
-from math import exp, sqrt
+from math import exp, isfinite, sqrt
+from numbers import Real
 
 import numpy as np
 from scipy.stats import norm
 
+from .heston import heston_price
 from .pricing import black_scholes_price, payoff
 from .simulation import simulate_gbm_paths
 
@@ -42,6 +44,56 @@ def black_scholes_greeks(sigma, r, tau, K, S0, option_type):
         "vega": float(vega),
         "rho": float(rho),
     }
+
+
+def heston_greeks(v0, kappa, theta, xi, rho, r, tau, K, S0, option_type, *, q=0.0):
+    """Return finite-difference Greeks for a European option before expiry.
+
+    Delta and gamma hold variance fixed. Variance sensitivity is dV/dv0
+    per unit of current variance with all structural parameters fixed.
+    """
+    def price(spot, variance):
+        return heston_price(variance, kappa, theta, xi, rho, r, tau, K, spot, option_type, q=q)
+
+    center = price(S0, v0)
+    if tau == 0:
+        raise ValueError("Heston Greeks require positive remaining maturity")
+    if v0 == 0 and kappa * theta == 0 and S0 * exp(-q * tau) == K * exp(-r * tau):
+        raise ValueError("Heston Greeks are undefined at the zero-variance payoff kink")
+
+    spot_step = min(S0 / 2, max(S0 * 1e-4, 1e-7))
+    up = price(S0 + spot_step, v0)
+    down = price(S0 - spot_step, v0)
+    variance_step = max(v0 * 1e-3, 1e-6)
+    higher = price(S0, v0 + variance_step)
+    if v0 >= variance_step:
+        lower = price(S0, v0 - variance_step)
+        sensitivity = (higher - lower) / (2 * variance_step)
+    else:
+        # Second-order forward stencil keeps both bumped variances admissible.
+        highest = price(S0, v0 + 2 * variance_step)
+        sensitivity = (4 * higher - 3 * center - highest) / (2 * variance_step)
+
+    return {
+        "delta": (up - down) / (2 * spot_step),
+        "gamma": (up - 2 * center + down) / spot_step**2,
+        "variance_sensitivity": sensitivity,
+    }
+
+
+def minimum_variance_hedge_ratio(S0, xi, rho, delta, variance_sensitivity):
+    """Shares per option minimizing instantaneous stock-only hedge variance.
+
+    The covariance of variance and stock increments divided by the variance
+    of stock increments is rho * xi / S0. At zero instantaneous variance
+    this formula gives the continuous extension from positive variance.
+    """
+    for value in (S0, xi, rho, delta, variance_sensitivity):
+        if isinstance(value, bool) or not isinstance(value, Real) or not isfinite(value):
+            raise ValueError("Hedge inputs must be finite real numbers")
+    if S0 <= 0 or xi < 0 or abs(rho) > 1:
+        raise ValueError("Require positive S0, nonnegative xi and rho in [-1, 1]")
+    return delta + rho * xi * variance_sensitivity / S0
 
 
 def discrete_delta_hedge(paths, times, r, hedge_sigma, K, option_type):

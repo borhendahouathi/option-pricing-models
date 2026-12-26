@@ -11,14 +11,38 @@ const percentFormat = new Intl.NumberFormat("en", {
 const curveMode = document.querySelector("#curve-mode");
 const curveSlider = document.querySelector("#curve-position");
 const priceChart = document.querySelector("#price-chart");
-const hedgeForm = document.querySelector("#hedge-form");
-const hedgeResults = document.querySelector("#hedge-results");
-const pnlChart = document.querySelector("#pnl-chart");
-const pathChart = document.querySelector("#path-chart");
 let scenario;
 let curves;
-let experiment;
-let pendingHedge;
+const hestonForm = document.querySelector("#heston-form");
+let pendingHeston;
+
+async function updateHeston() {
+  pendingHeston?.abort();
+  const error = document.querySelector("#heston-error");
+  error.hidden = true;
+  for (const field of document.querySelectorAll("dd[id^='heston-']")) field.textContent = "—";
+  if (!scenario || !hestonForm.checkValidity()) return;
+  const controller = new AbortController();
+  pendingHeston = controller;
+  const inputs = new URLSearchParams(scenario);
+  for (const [key, value] of new FormData(hestonForm)) inputs.set(key, value);
+  try {
+    const response = await fetch("/api/heston?" + inputs, {signal: controller.signal});
+    const data = await response.json();
+    if (controller.signal.aborted) return;
+    if (!response.ok) throw new Error(data.error);
+    for (const [key, value] of Object.entries(data)) showValue("heston-" + key, value);
+  } catch (failure) {
+    if (controller.signal.aborted) return;
+    error.textContent = failure.message;
+    error.hidden = false;
+  }
+}
+
+hestonForm.addEventListener("submit", event => {
+  event.preventDefault();
+  updateHeston();
+});
 
 function activeCurve() {
   return curveMode.querySelector("input:checked").value;
@@ -56,75 +80,6 @@ function renderCurve() {
   document.querySelector("#curve-note").textContent = isStrike
     ? `Selected strike ${formatX(curve.current)} · Spot ${formatX(curve.spot)}. The dashed lines mark these levels.`
     : `At ${formatX(curve.current)}, a one-percentage-point rise in volatility changes the price by ${priceFormat.format(curve.actual_change)}. Vega predicts ${priceFormat.format(curve.vega_change)}.`;
-}
-
-function renderHedgeCharts() {
-  if (!experiment) return;
-  drawChart(pnlChart, {
-    ...experiment.distribution, xLabel: "Terminal P&L per option",
-    yUnit: "%", floor: 0, guides: [{axis: "x", value: 0}],
-  });
-  const path = experiment.path;
-  drawChart(pathChart, {
-    x: path.time, series: [{values: path.spot}], xLabel: "Time in years",
-    guides: [{axis: "y", value: path.strike}],
-  });
-}
-
-async function runHedge() {
-  if (!scenario || !hedgeForm.checkValidity()) return;
-  pendingHedge?.abort();
-  const controller = new AbortController();
-  pendingHedge = controller;
-  const inputs = new URLSearchParams(new FormData(hedgeForm));
-  for (const key of ["spot", "strike", "maturity", "rate", "option_type"]) {
-    inputs.set(key, scenario.get(key));
-  }
-  const error = document.querySelector("#hedge-error");
-  const context = document.querySelector("#hedge-context");
-  hedgeResults.setAttribute("aria-busy", "true");
-  error.hidden = true;
-  try {
-    const response = await fetch("/api/hedge?" + inputs, {signal: controller.signal});
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error);
-    if (pendingHedge !== controller) return;
-    if (!Number.isFinite(data.pricing_volatility) || !Number.isFinite(data.hedge_volatility)) {
-      hedgeResults.hidden = true;
-      throw new Error("The running server uses an older hedge calculation. Restart python -m demo.app, then reload this page.");
-    }
-    hedgeResults.hidden = false;
-    experiment = {...data, distribution: histogram(data.pnl)};
-    const rows = data.strategies.map(strategy => {
-      const row = document.createElement("tr");
-      const header = document.createElement("th");
-      header.scope = "row";
-      header.textContent = strategy.label;
-      row.append(header);
-      for (const value of [strategy.mean, strategy.std, strategy.example]) {
-        row.insertCell().textContent = priceFormat.format(value);
-      }
-      return row;
-    });
-    document.querySelector("#hedge-statistics").replaceChildren(...rows);
-    showLegend(document.querySelector("#hedge-legend"), data.strategies.map(strategy => strategy.label));
-    const strike = inputFormat.format(Number(inputs.get("strike")));
-    const maturity = inputFormat.format(Number(inputs.get("maturity")));
-    context.textContent = `Short ${inputs.get("option_type")} · Strike ${strike} · ${maturity} yr · Sale premium ${priceFormat.format(data.premium)} at ${percentFormat.format(data.pricing_volatility)} pricing volatility · Realized ${inputs.get("realized")}% · Hedge volatility ${percentFormat.format(data.hedge_volatility)}`;
-    const benchmark = document.querySelector("#hedge-benchmark");
-    benchmark.hidden = !Number.isFinite(data.expected_pnl);
-    if (!benchmark.hidden) {
-      benchmark.textContent = `Expected P&L at expiry: ${priceFormat.format(data.expected_pnl)} for all three strategies. The fair premium under the simulated volatility is ${priceFormat.format(data.fair_premium)}. Hedging changes the spread of P&L across paths.`;
-    }
-    renderHedgeCharts();
-  } catch (problem) {
-    if (pendingHedge !== controller || problem.name === "AbortError") return;
-    error.textContent = problem instanceof TypeError ? "Could not reach the simulation server." : problem.message;
-    error.hidden = false;
-    if (!experiment) context.textContent = "No simulation results available";
-  } finally {
-    if (pendingHedge === controller) hedgeResults.setAttribute("aria-busy", "false");
-  }
 }
 
 function showValue(id, value) {
@@ -168,6 +123,7 @@ async function updatePrices() {
     curves = data.curves;
     resetCurve();
     scenario = inputs;
+    updateHeston();
     runHedge();
 
     const option = inputs.get("option_type");
@@ -207,13 +163,6 @@ priceChart.addEventListener("pointermove", event => {
   curveSlider.value = index;
   renderCurve();
 });
-hedgeForm.addEventListener("submit", event => {
-  event.preventDefault();
-  runHedge();
-});
-const resizeObserver = new ResizeObserver(entries => {
-  if (entries.some(entry => entry.target === priceChart)) renderCurve();
-  if (entries.some(entry => entry.target !== priceChart)) renderHedgeCharts();
-});
-for (const canvas of [priceChart, pnlChart, pathChart]) resizeObserver.observe(canvas);
+const resizeObserver = new ResizeObserver(renderCurve);
+resizeObserver.observe(priceChart);
 updatePrices();

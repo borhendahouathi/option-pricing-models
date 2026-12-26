@@ -9,9 +9,13 @@ from .pricing import (
 )
 from .simulation import simulate_gbm_paths, simulate_heston_paths
 from .heston import heston_price
+from .heston_batch import heston_call_batch
+from .heston_calibration import heston_calibration
 from .implied_volatility import implied_volatility
 from .greeks import (
     black_scholes_greeks,
+    heston_greeks,
+    minimum_variance_hedge_ratio,
     discrete_delta_hedge,
     simulate_delta_hedge,
 )
@@ -27,6 +31,8 @@ from .greeks_numeric import (
 __all__ = [
     "black_scholes_price",
     "heston_price",
+    "heston_call_batch",
+    "heston_calibration",
     "implied_volatility",
     "build_binomial_tree",
     "crr_price",
@@ -35,6 +41,8 @@ __all__ = [
     "simulate_gbm_paths",
     "simulate_heston_paths",
     "black_scholes_greeks",
+    "heston_greeks",
+    "minimum_variance_hedge_ratio",
     "discrete_delta_hedge",
     "simulate_delta_hedge",
     "pde_greeks",

@@ -2,6 +2,14 @@
 
 `pricing-hedging` is a Python library for pricing vanilla options, calculating Greeks, and simulating discrete delta hedges. It uses NumPy and SciPy and requires Python 3.10 or later.
 
+## Version 0.1.1
+
+- European Heston pricing and stock/variance path simulation.
+- Heston delta, gamma, variance sensitivity and minimum-variance stock hedging.
+- Batched European call prices and sensitivities, plus calibration to option quotes.
+- Interactive Heston pricing and hedging comparisons, with trade-level P&L inspection.
+- Pricing and verification notebooks and regression tests for the new methods.
+
 ## Interactive demo
 
 From the repository root, install the library and start the local demo.
@@ -13,7 +21,14 @@ python -m demo.app
 
 Open [the pricing lab](http://127.0.0.1:8000) to compare prices and Greeks for a European call or put. Use the price chart to vary volatility or strike while holding the other inputs fixed.
 
-The hedging form has three independent volatility inputs. Pricing volatility sets the sale premium, simulated realized volatility sets the constant volatility of the stock paths, and hedge volatility is the estimate used for delta trades. The hedging experiment compares a short option with no hedge and two delta-hedging schedules on 2,000 shared simulated paths.
+The hedging experiment compares a short option with no hedge and two delta-hedging schedules on the same simulated paths. Start with one Black–Scholes volatility, set separate pricing, simulated and hedge volatilities, or switch to Heston with simulated variance visible to the hedger. Select a path and strategy to inspect each trade. The premium with interest plus financed stock trading gains minus the settlement payoff equals terminal P&L. Before expiry the option liability is marked at the simulated market's model price.
+
+Select **Heston · compare hedges** to see three P&L curves on one path.
+All three use the same Heston premium, marks, trading dates and payoff.
+Black–Scholes delta uses each quote's implied volatility and retains the
+previous holding if inversion fails (initially zero). The Heston hedge
+uses fixed-variance delta. The minimum-variance hedge adds the correlated
+variance adjustment. Select a strategy to inspect its trades.
 
 ## Installation
 
@@ -51,7 +66,7 @@ print(f"Delta:         {greeks['delta']:.4f}")
 print(f"Implied vol:   {iv:.2%}")
 ```
 
-`S0` is the current spot, `K` is the strike, and `tau` is the remaining maturity in years. Supply annualized volatility and the continuously compounded annual risk-free rate as decimals. The methods assume a dividend-free underlying and constant rates and volatility.
+`S0` is the current spot, `K` is the strike, and `tau` is the remaining maturity in years. Supply annualized volatility and the continuously compounded annual risk-free rate as decimals. The Black–Scholes, CRR, GBM and PDE methods assume a dividend-free underlying and constant rates and volatility. Heston models stochastic variance.
 
 ## Methods
 
@@ -126,8 +141,29 @@ print(f"{call:.4f}")  # 9.2425
 
 With `xi=0`, the total variance is the integral of the deterministic variance
 path. If `v0 == theta` as well, the pricer reduces to Black–Scholes with
-constant volatility `sqrt(v0)`. Calibration and Heston Greeks are not
-included.
+constant volatility `sqrt(v0)`.
+
+## Heston Greeks, calibration and hedging
+
+Start with [Heston pricing](notebooks/Heston_pricing.ipynb) for pricing examples.
+Run [Heston verification](notebooks/Heston_verification.ipynb) to compare
+fixed-variance delta with the minimum-variance stock hedge, fit synthetic
+option quotes and measure hedge errors with and without costs. The last
+section expects the sibling `Market_sumilator` checkout. Run
+`python -m demo.app` for interactive Heston prices and sensitivities.
+
+`heston_greeks` accepts the pricing arguments before expiry and returns
+delta, gamma and sensitivity per unit of current variance. The stock-only
+hedge in shares is `delta + rho * xi * variance_sensitivity / S0`.
+
+`heston_call_batch` evaluates dividend-free European calls at a common strike and expiry across a vector of spots and current variances. It returns arrays of prices, deltas and variance sensitivities, and supports `delta_only=True` for hedging simulations.
+
+`heston_calibration(quotes, S0=100, r=.03, weighting="price")` accepts
+at least five distinct strike–expiry pairs. Each row supplies `K`, `tau`,
+`option_type` and `market_price`. Use `weighting="inverse_vega"` to scale
+errors by observed Black–Scholes vega with a floor of `0.001 * S0`.
+Check `success` and the price residuals across starting guesses before using
+the fitted parameters.
 
 ## Development
 
