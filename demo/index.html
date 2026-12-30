@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light">
+  <meta name="color-scheme" content="dark">
   <title>Option Pricing Lab</title>
   <link rel="stylesheet" href="/styles.css">
   <script src="/charts.js" defer></script>
@@ -11,26 +11,30 @@
   <script src="/app.js" defer></script>
 </head>
 <body>
-  <header class="topbar">
-    <div class="shell topbar-inner">
-      <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">∂</span> Pricing Lab</a>
-      <a class="repo-link" href="https://github.com/borhendahouathi/option-pricing-models">Source on GitHub <span aria-hidden="true">↗</span></a>
+  <aside class="topbar" aria-label="Research lab navigation">
+    <div class="topbar-inner">
+      <a class="brand" href="/"><span class="brand-text">Option Pricing<small>WORKSTATION</small></span></a>
+      <p class="nav-caption">WORKSPACES</p>
+      <nav class="lab-nav" aria-label="Pricing lab workspaces">
+        <a href="#pricing" data-view="pricing" aria-current="page"><span>01</span><b>Pricing &amp; Greeks</b></a>
+        <a href="#heston" data-view="heston"><span>02</span><b>Heston pricing</b></a>
+        <a href="#hedging" data-view="hedging"><span>03</span><b>Hedging experiment</b></a>
+      </nav>
+      <div class="sidebar-footer">
+        <span class="sidebar-caption">RESEARCH LIBRARY</span>
+        <a class="repo-link" href="https://github.com/borhendahouathi/option-pricing-models">Source on GitHub <span aria-hidden="true">&#8599;</span></a>
+      </div>
     </div>
-  </header>
+  </aside>
   <main class="shell">
     <header class="intro">
       <div>
-        <p class="eyebrow">QUANTITATIVE FINANCE / INTERACTIVE DEMO</p>
-        <h1>Option pricing lab</h1>
-        <p>Price, compare and hedge a European option.</p>
+        <p class="eyebrow">QUANTITATIVE RESEARCH / EUROPEAN OPTIONS</p>
+        <h1 id="workspace-title">Option pricing lab</h1>
+        <p id="workspace-description">Compare valuation methods and measure price sensitivity.</p>
       </div>
-      <div class="active-contract"><span class="eyebrow">ACTIVE CONTRACT</span><p id="contract" aria-live="polite">Calculating&#8230;</p></div>
     </header>
-    <nav class="lab-nav" aria-label="Pricing lab workspaces">
-      <a href="#pricing" data-view="pricing" aria-current="page"><span>01</span> Pricing &amp; Greeks</a>
-      <a href="#heston" data-view="heston"><span>02</span> Heston pricing</a>
-      <a href="#hedging" data-view="hedging"><span>03</span> Hedging experiment</a>
-    </nav>
+    <div class="active-contract"><span class="eyebrow">ACTIVE CONTRACT</span><p id="contract" aria-live="polite">Calculating&#8230;</p></div>
     <div class="workspace" id="pricing" data-workspace>
       <section class="panel parameters" aria-labelledby="parameters-heading">
         <p class="eyebrow">CONTRACT / MARKET</p><h2 id="parameters-heading">Option inputs</h2>
@@ -52,7 +56,7 @@
         </form>
       </section>
       <div class="results" id="results" aria-busy="true">
-        <section aria-labelledby="prices-heading">
+        <section class="price-summary" aria-labelledby="prices-heading">
           <div class="section-heading">
             <h2 id="prices-heading">Model prices</h2>
             <p class="eyebrow">EUROPEAN OPTION / PER OPTION</p>
@@ -78,7 +82,7 @@
         </section>
         <section class="panel exploration" aria-labelledby="exploration-title">
           <div class="section-heading">
-            <h2 id="exploration-title">What moves the price?</h2>
+            <div><p class="eyebrow">SENSITIVITY ANALYSIS</p><h2 id="exploration-title">Option price response</h2></div>
             <fieldset id="curve-mode">
               <legend class="sr-only">Chart variable</legend>
               <div class="segmented">
@@ -110,7 +114,7 @@
     </div>
     <section class="hedging panel" id="heston" data-workspace hidden aria-labelledby="heston-title">
       <header class="hedging-heading">
-        <h2 id="heston-title">Heston pricing</h2>
+        <p class="eyebrow">STOCHASTIC VOLATILITY</p><h2 id="heston-title">Variance dynamics</h2>
         <p>Stochastic variance model on the active contract. Set the contract in Pricing &amp; Greeks, then adjust the variance dynamics here.</p>
       </header>
       <form class="hedge-controls" id="heston-form">
@@ -134,7 +138,7 @@
     </section>
     <section class="hedging panel" id="hedging" data-workspace hidden aria-labelledby="hedging-title">
       <header class="hedging-heading">
-        <h2 id="hedging-title">How well does delta hedging work?</h2>
+        <p class="eyebrow">STRATEGY EXPERIMENT</p><h2 id="hedging-title">Delta hedging performance</h2>
         <p>Sell one option and compare three strategies on the same simulated paths. Then follow one hedge from the opening trade through settlement.</p>
       </header>
       <form class="hedge-controls" id="hedge-form">
@@ -169,11 +173,11 @@
         <p class="chart-note" id="hedge-benchmark"></p>
         <div class="table-wrap" tabindex="0" role="region" aria-labelledby="sample-heading">
           <table>
-            <thead><tr><th scope="col">Strategy</th><th scope="col">Mean P&amp;L</th><th scope="col">Std. deviation</th><th scope="col">RMSE</th><th scope="col">Loss rate</th><th scope="col" id="path-column"></th></tr></thead>
+            <thead><tr><th scope="col">Strategy</th><th scope="col">Mean P&amp;L</th><th scope="col">Std. deviation</th><th class="rmse-column" scope="col">RMSE</th><th scope="col">Loss rate</th><th scope="col" id="path-column"></th></tr></thead>
             <tbody id="hedge-statistics"></tbody>
           </table>
         </div>
-        <p class="chart-note">RMSE measures the root mean square distance of terminal P&amp;L from zero. The loss rate counts paths with negative P&amp;L.</p>
+        <p class="chart-note">Lower RMSE indicates a tighter hedge around zero. RMSE measures the root mean square distance of terminal P&amp;L from zero. The loss rate counts paths with negative P&amp;L.</p>
         <div class="hedge-summary">
           <h3>Terminal P&amp;L distribution</h3>
           <label class="field">Chart range<select id="histogram-mode">

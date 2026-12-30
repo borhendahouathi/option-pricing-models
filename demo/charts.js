@@ -1,4 +1,4 @@
-const chartColors = ["#24604a", "#9d541c", "#5165a0"];
+const chartColors = ["#38BDF8", "#FBBF24", "#A78BFA"];
 const axisNumber = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 2 });
 const chartInsets = { left: 48, right: 18, top: 16, bottom: 40 };
 
@@ -32,9 +32,9 @@ function drawChart(canvas, { x, series, xLabel, yLabel, yUnit = "", xUnit = "", 
   const baseline = top + plotHeight;
   const ticks = width < 400 ? 3 : 4;
 
-  context.font = "11px system-ui";
-  context.fillStyle = "#50665e";
-  context.strokeStyle = "#e0e8de";
+  context.font = "11px Consolas, monospace";
+  context.fillStyle = "#9CAFC5";
+  context.strokeStyle = "#293B50";
   for (let tick = 0; tick <= ticks; tick++) {
     const fraction = tick / ticks;
     const yValue = minY + fraction * (maxY - minY);
@@ -61,7 +61,7 @@ function drawChart(canvas, { x, series, xLabel, yLabel, yUnit = "", xUnit = "", 
 
   for (const guide of guides) {
     context.beginPath();
-    context.strokeStyle = guide.color ?? "#789184";
+    context.strokeStyle = guide.color ?? "#8296B0";
     context.setLineDash([4, 4]);
     if (guide.axis === "y") {
       context.moveTo(left, mapY(guide.value));
@@ -89,6 +89,9 @@ function drawChart(canvas, { x, series, xLabel, yLabel, yUnit = "", xUnit = "", 
     context.beginPath();
     context.arc(mapX(dot.x), mapY(dot.y), 4, 0, 2 * Math.PI);
     context.fill();
+    context.strokeStyle = "#0B1220";
+    context.lineWidth = 2;
+    context.stroke();
   });
 }
 

@@ -65,7 +65,7 @@ function renderCurve() {
   const isStrike = variable === "strike";
   const formatX = value => isStrike ? inputFormat.format(value) : percentFormat.format(value / 100);
   const guides = [{axis: "x", value: curve.current}];
-  if (isStrike && curve.spot !== curve.current) guides.push({axis: "x", value: curve.spot, color: "#b67746"});
+  if (isStrike && curve.spot !== curve.current) guides.push({axis: "x", value: curve.spot, color: "#FBBF24"});
   const dots = curve.series.map((line, index) => ({x: selected, y: line.values[position], series: index}));
   drawChart(priceChart, {
     ...curve, guides, dots, floor: 0,
@@ -172,6 +172,13 @@ const workspaceLinks = [...document.querySelectorAll("[data-view]")];
 function activateWorkspace() {
   const requested = location.hash.slice(1);
   const active = workspaceLinks.some(link => link.dataset.view === requested) ? requested : "pricing";
+  const descriptions = {
+    pricing: ["Option pricing lab", "Compare valuation methods and measure price sensitivity."],
+    heston: ["Stochastic volatility", "Price the active contract with mean-reverting stochastic variance."],
+    hedging: ["Hedging experiment", "Compare hedging strategies and inspect their realized P&L."],
+  };
+  document.querySelector("#workspace-title").textContent = descriptions[active][0];
+  document.querySelector("#workspace-description").textContent = descriptions[active][1];
   document.querySelectorAll("[data-workspace]").forEach(panel => {
     panel.hidden = panel.id !== active;
   });

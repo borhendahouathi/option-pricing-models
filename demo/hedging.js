@@ -126,7 +126,7 @@ function drawObservation() {
     if (key === "spot") {
       x = hedgeData.path.time;
       values = hedgeData.path.spot;
-      guides.push({axis: "y", value: hedgeData.path.strike, color: "#9d541c"});
+      guides.push({axis: "y", value: hedgeData.path.strike, color: "#FBBF24"});
     } else if (key === "pnl") {
       guides.push({axis: "y", value: 0});
     } else if (key === "shares") {
@@ -211,8 +211,13 @@ function renderSample(data) {
     label.scope = "row";
     label.textContent = strategy.label;
     row.append(label);
-    for (const metric of [strategy.mean, strategy.std, strategy.rmse]) {
-      row.insertCell().textContent = priceFormat.format(metric);
+    for (const [index, metric] of [strategy.mean, strategy.std, strategy.rmse].entries()) {
+      const cell = row.insertCell();
+      cell.textContent = priceFormat.format(metric);
+      if (index === 2) {
+        cell.classList.add("rmse-column");
+        if (strategy.rmse === Math.min(...data.strategies.map(item => item.rmse))) cell.classList.add("rmse-best");
+      }
     }
     row.insertCell().textContent = percentFormat.format(strategy.loss_probability);
     row.insertCell().textContent = priceFormat.format(strategy.example);
