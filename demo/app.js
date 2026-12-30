@@ -129,7 +129,7 @@ async function updatePrices() {
     const option = inputs.get("option_type");
     const strike = inputFormat.format(Number(inputs.get("strike")));
     const maturity = inputFormat.format(Number(inputs.get("maturity")));
-    contract.textContent = `European ${option} · Strike ${strike} · ${maturity} yr`;
+    contract.textContent = `European ${option} | Spot ${inputFormat.format(Number(inputs.get("spot")))} | Strike ${strike} | ${maturity} yr | Rate ${inputs.get("rate")}% | Vol ${inputs.get("volatility")}%`;
   } catch (error) {
     if (contract.textContent === "Calculating…") {
       contract.textContent = "No prices available";
@@ -166,3 +166,31 @@ priceChart.addEventListener("pointermove", event => {
 const resizeObserver = new ResizeObserver(renderCurve);
 resizeObserver.observe(priceChart);
 updatePrices();
+
+// The workspace switcher is presentation-only; forms and model state stay mounted.
+const workspaceLinks = [...document.querySelectorAll("[data-view]")];
+function activateWorkspace() {
+  const requested = location.hash.slice(1);
+  const active = workspaceLinks.some(link => link.dataset.view === requested) ? requested : "pricing";
+  document.querySelectorAll("[data-workspace]").forEach(panel => {
+    panel.hidden = panel.id !== active;
+  });
+  workspaceLinks.forEach(link => {
+    if (link.dataset.view === active) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  });
+  if (active === "pricing") requestAnimationFrame(renderCurve);
+  if (active === "hedging" && hedgeData) requestAnimationFrame(() => { drawDistribution(); drawObservation(); });
+}
+workspaceLinks.forEach(link => link.addEventListener("click", event => {
+  event.preventDefault();
+  history.pushState(null, "", link.getAttribute("href"));
+  activateWorkspace();
+  window.scrollTo(0, 0);
+}));
+window.addEventListener("hashchange", activateWorkspace);
+window.addEventListener("popstate", activateWorkspace);
+activateWorkspace();
+document.querySelector("#path-inspector").addEventListener("toggle", () => {
+  if (hedgeData) requestAnimationFrame(drawObservation);
+});

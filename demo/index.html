@@ -19,13 +19,21 @@
   </header>
   <main class="shell">
     <header class="intro">
-      <h1>Option pricing lab</h1>
-      <p>See how volatility and strike affect option prices, then test a delta hedge on simulated stock paths.</p>
-      <a class="jump-link" href="#hedging">Go to the hedging experiment &darr;</a>
+      <div>
+        <p class="eyebrow">QUANTITATIVE FINANCE / INTERACTIVE DEMO</p>
+        <h1>Option pricing lab</h1>
+        <p>Price, compare and hedge a European option.</p>
+      </div>
+      <div class="active-contract"><span class="eyebrow">ACTIVE CONTRACT</span><p id="contract" aria-live="polite">Calculating&#8230;</p></div>
     </header>
-    <div class="workspace">
+    <nav class="lab-nav" aria-label="Pricing lab workspaces">
+      <a href="#pricing" data-view="pricing" aria-current="page"><span>01</span> Pricing &amp; Greeks</a>
+      <a href="#heston" data-view="heston"><span>02</span> Heston pricing</a>
+      <a href="#hedging" data-view="hedging"><span>03</span> Hedging experiment</a>
+    </nav>
+    <div class="workspace" id="pricing" data-workspace>
       <section class="panel parameters" aria-labelledby="parameters-heading">
-        <h2 id="parameters-heading">Option inputs</h2>
+        <p class="eyebrow">CONTRACT / MARKET</p><h2 id="parameters-heading">Option inputs</h2>
         <form id="pricing-form">
           <fieldset>
             <legend>Option type</legend>
@@ -47,7 +55,7 @@
         <section aria-labelledby="prices-heading">
           <div class="section-heading">
             <h2 id="prices-heading">Model prices</h2>
-            <p id="contract" aria-live="polite">Calculating…</p>
+            <p class="eyebrow">EUROPEAN OPTION / PER OPTION</p>
           </div>
           <div class="prices">
             <article class="card benchmark">
@@ -100,21 +108,23 @@
         <p class="assumptions">The models above assume a dividend-free underlying and constant rates and volatility.</p>
       </div>
     </div>
-    <section class="hedging panel" aria-labelledby="heston-title">
+    <section class="hedging panel" id="heston" data-workspace hidden aria-labelledby="heston-title">
       <header class="hedging-heading">
         <h2 id="heston-title">Heston pricing</h2>
-        <p>Use the last priced contract with stochastic variance. An initial variance of 0.04 gives 20% initial volatility.</p>
+        <p>Stochastic variance model on the active contract. Set the contract in Pricing &amp; Greeks, then adjust the variance dynamics here.</p>
       </header>
       <form class="hedge-controls" id="heston-form">
-        <label class="field">Initial variance<input name="v0" value="0.04" type="number" step="any" min="0" max="4" required></label>
-        <label class="field">Long-run variance<input name="theta" value="0.04" type="number" step="any" min="0" max="4" required></label>
-        <label class="field">Mean reversion<input name="kappa" value="2" type="number" step="any" min="0" max="50" required></label>
-        <label class="field">Volatility of variance<input name="xi" value="0.3" type="number" step="any" min="0" max="5" required></label>
-        <label class="field">Correlation<input name="rho" value="-0.7" type="number" step="any" min="-1" max="1" required></label>
+        <label class="field">Initial variance (v0)<input name="v0" value="0.04" type="number" step="any" min="0" max="4" required></label>
+        <label class="field">Long-run variance (theta)<input name="theta" value="0.04" type="number" step="any" min="0" max="4" required></label>
+        <label class="field">Mean reversion (1/year)<input name="kappa" value="2" type="number" step="any" min="0" max="50" required></label>
+        <label class="field">Volatility of variance (xi)<input name="xi" value="0.3" type="number" step="any" min="0" max="5" required></label>
+        <label class="field">Correlation (rho)<input name="rho" value="-0.7" type="number" step="any" min="-1" max="1" required></label>
         <button type="submit">Calculate Heston price</button>
       </form>
       <p role="alert" id="heston-error" hidden></p>
-      <dl class="greeks" aria-live="polite">
+      <p class="chart-note heston-note">Variance is expressed as a decimal: 0.04 corresponds to 20% volatility. Correlation is between spot and variance shocks.</p>
+      <h3 class="model-results-title">Heston model outputs</h3>
+      <dl class="greeks heston-metrics" aria-live="polite">
         <div><dt>Price</dt><dd id="heston-price">—</dd></div>
         <div><dt>Delta</dt><dd id="heston-delta">—</dd></div>
         <div><dt>Gamma</dt><dd id="heston-gamma">—</dd></div>
@@ -122,7 +132,7 @@
         <div><dt>Minimum-variance hedge</dt><dd id="heston-hedge">—</dd><dd class="unit">Shares per option</dd></div>
       </dl>
     </section>
-    <section class="hedging panel" id="hedging" aria-labelledby="hedging-title">
+    <section class="hedging panel" id="hedging" data-workspace hidden aria-labelledby="hedging-title">
       <header class="hedging-heading">
         <h2 id="hedging-title">How well does delta hedging work?</h2>
         <p>Sell one option and compare three strategies on the same simulated paths. Then follow one hedge from the opening trade through settlement.</p>
@@ -174,7 +184,9 @@
         <div class="chart-legend" id="hedge-legend"></div>
         <p class="chart-note">Each outline shows the percentage of paths in each bin. The dashed line marks break-even.</p>
         </div>
-        <section class="hedge-section" aria-labelledby="path-heading">
+        <details class="hedge-section" id="path-inspector">
+          <summary class="disclosure-summary">Single-path analysis <span>Inspect strategy, charts and trades</span></summary>
+          <div class="path-body">
           <div class="hedge-summary">
             <h3 id="path-heading">Follow one path</h3>
             <div class="field">
@@ -207,7 +219,7 @@
             <p class="chart-note">Terminal P&amp;L equals the premium grown at the risk-free rate plus financed trading gains minus the option payoff. Trading is frictionless.</p>
             <label class="chart-control">Observation <input id="ledger-position" type="range" min="0" value="0"><output id="ledger-date"></output></label>
             <div class="hedge-charts" id="path-charts"></div>
-            <div class="hedge-summary"><h3 id="ledger-heading">Trade ledger</h3></div>
+            <details class="ledger-disclosure" id="ledger-disclosure"><summary class="disclosure-summary" id="ledger-heading">Trade ledger <span>Show individual transactions</span></summary>
             <p class="chart-note">Positive trades buy shares. Portfolio value equals cash plus stock value. At expiry the stock is liquidated and the option payoff is deducted from the portfolio to give final P&amp;L. Select a row to inspect that date.</p>
             <div class="table-wrap ledger" tabindex="0" role="region" aria-labelledby="ledger-heading">
               <table>
@@ -215,8 +227,10 @@
                 <tbody id="trade-ledger"></tbody>
               </table>
             </div>
+            </details>
           </div>
-        </section>
+          </div>
+        </details>
       </div>
     </section>
   </main>

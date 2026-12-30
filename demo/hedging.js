@@ -29,7 +29,7 @@ function configureHedge() {
   document.querySelector("#model-help").textContent = {
     matched: "Use one volatility for the sale price, simulated stock and hedge. Compare the effect of trading frequency.",
     mismatch: "Pricing volatility sets the sale premium. Simulated volatility drives the stock and option marks. Hedge volatility sets the delta.",
-    heston: "Use the Heston inputs above for both the market and the hedge. The trader observes current variance and computes delta at fixed variance.",
+    heston: "Use the inputs in Heston pricing for both the market and the hedge. The trader observes current variance and computes delta at fixed variance.",
     compare: "Reprice the same Heston option at every trade. Black–Scholes uses the quote’s implied volatility. Heston delta holds variance fixed. The minimum-variance hedge adjusts for correlated stock and variance shocks.",
   }[model];
 }
@@ -188,7 +188,10 @@ function renderHedge(inputs) {
   const comparing = data.model === "compare";
   document.querySelector("#sample-results").hidden = comparing;
   document.querySelector("#comparison").hidden = !comparing;
-  if (comparing) renderComparison(data);
+  if (comparing) {
+    document.querySelector("#path-inspector").open = true;
+    renderComparison(data);
+  }
   else renderSample(data);
   renderPath(data);
 }
